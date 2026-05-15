@@ -1,0 +1,9 @@
+.idea/
+venv/
+__pycache__/
+env/
+*.pyc
+*.pyo
+*.sqlite3
+db.sqlite3
+.DS_Store
