@@ -1,5 +1,7 @@
-from django.core.paginator import Paginator
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import render
+from django.urls import reverse_lazy
+from django.views import View
+from django.views.generic import CreateView, DetailView, ListView
 
 from catalog.forms import ProductForm
 from catalog.models import Contact, Product
@@ -7,38 +9,42 @@ from catalog.models import Contact, Product
 PRODUCTS_PER_PAGE = 3
 
 
-def home(request):
-    product_list = Product.objects.all()
-    paginator = Paginator(product_list, PRODUCTS_PER_PAGE)
-    page_obj = paginator.get_page(request.GET.get('page'))
-
-    return render(request, 'catalog/home.html', {'page_obj': page_obj})
+class HomeView(ListView):
+    model = Product
+    template_name = 'catalog/home.html'
+    paginate_by = PRODUCTS_PER_PAGE
 
 
-def product_detail(request, pk):
-    product = get_object_or_404(Product, pk=pk)
-    return render(request, 'catalog/product_detail.html', {'product': product})
+class ProductDetailView(DetailView):
+    model = Product
+    template_name = 'catalog/product_detail.html'
+    context_object_name = 'product'
 
 
-def product_create(request):
-    if request.method == 'POST':
-        form = ProductForm(request.POST, request.FILES)
-        if form.is_valid():
-            form.save()
-            return redirect('catalog:home')
-    else:
-        form = ProductForm()
-
-    return render(request, 'catalog/product_form.html', {'form': form})
+class ProductCreateView(CreateView):
+    model = Product
+    form_class = ProductForm
+    template_name = 'catalog/product_form.html'
+    success_url = reverse_lazy('catalog:home')
 
 
-def contacts(request):
-    context = {'contact': Contact.objects.first()}
-    if request.method == 'POST':
-        context['success'] = True
-        context['form_data'] = {
-            'name': request.POST.get('name', ''),
-            'phone': request.POST.get('phone', ''),
-            'message': request.POST.get('message', ''),
-        }
-    return render(request, 'catalog/contacts.html', context)
+class ContactsView(View):
+    template_name = 'catalog/contacts.html'
+
+    def get(self, request):
+        return render(request, self.template_name, {'contact': Contact.objects.first()})
+
+    def post(self, request):
+        return render(
+            request,
+            self.template_name,
+            {
+                'contact': Contact.objects.first(),
+                'success': True,
+                'form_data': {
+                    'name': request.POST.get('name', ''),
+                    'phone': request.POST.get('phone', ''),
+                    'message': request.POST.get('message', ''),
+                },
+            },
+        )
